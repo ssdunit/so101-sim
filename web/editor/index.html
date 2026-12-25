@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Scene Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    const saved = localStorage.getItem("so101_theme");
+    const theme = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.dataset.theme = theme;
+  })();
+</script>
+<link rel="stylesheet" href="/static/editor/styles.css">
+</head>
+<body>
+
+<div class="nav-shell">
+  <header class="navbar">
+    <a id="btn-back" class="link-btn" href="/" style="display:none">Back</a>
+    <span class="brand">Scene</span>
+    <span id="status" class="status"></span>
+    <span class="spacer"></span>
+    <button id="btn-theme" class="ghost icon-btn" title="Toggle dark / light mode" aria-label="Toggle theme"></button>
+    <button id="btn-reset" class="ghost">Reset</button>
+    <button id="btn-export" class="hide-sm">Export XML</button>
+    <button id="btn-done" class="primary">Done</button>
+  </header>
+</div>
+
+<main>
+  <aside>
+    <div>
+      <div class="sec-label"><span>Language instruction</span></div>
+      <input id="e-task" type="text" value="Pick up the red cube and place it in the green box" placeholder="Pick up the red cube and place it in the green box">
+    </div>
+
+    <div style="border-top:1px solid var(--line); padding-top:12px;">
+      <div class="sec-label"><span>Add to table</span><span id="lib-count"></span></div>
+      <div id="lib-notice" class="muted-box" style="display:none">
+        Object pack not installed. Add your own below, or run:
+        <code>git submodule update --init</code>
+      </div>
+      <div id="lib-list" class="obj-list"></div>
+    </div>
+
+    <details id="custom-drawer">
+      <summary>Add your own object</summary>
+      <div class="custom-form">
+        <div class="field full"><label>Name</label><input id="c-name" type="text" value="Custom Block"></div>
+        <div class="field">
+          <label>Shape</label>
+          <select id="c-shape">
+            <option value="box">Box</option>
+            <option value="cylinder">Cylinder</option>
+            <option value="sphere">Sphere</option>
+            <option value="tray">Tray</option>
+            <option value="mesh">STL mesh</option>
+          </select>
+        </div>
+        <div class="field"><label>Color</label><input id="c-color" type="color" value="#3d73a8"></div>
+        <div class="field"><label>W (cm)</label><input id="c-w" type="number" value="3.0" step="0.5" min="0.8" max="20"></div>
+        <div class="field"><label>D (cm)</label><input id="c-d" type="number" value="3.0" step="0.5" min="0.8" max="20"></div>
+        <div class="field"><label>H (cm)</label><input id="c-h" type="number" value="3.0" step="0.5" min="0.8" max="20"></div>
+        <div class="field"><label>Mass (g)</label><input id="c-mass" type="number" value="22" step="2" min="2" max="500"></div>
+
+        <div id="mesh-row" class="field full" style="display:none">
+          <label>STL file</label>
+          <select id="c-mesh"></select>
+          <input id="c-upload" type="file" accept=".stl" style="margin-top:4px;font-size:11px;">
+        </div>
+
+        <label class="check-row field full">
+          <input id="c-movable" type="checkbox" checked> Movable object
+        </label>
+        <div class="field full">
+          <button id="btn-add-custom" style="width:100%">Add to table</button>
+        </div>
+      </div>
+    </details>
+
+    <div style="border-top:1px solid var(--line); padding-top:12px;">
+      <div class="sec-label"><span>On table</span><span id="placed-count"></span></div>
+      <div id="placed-list" class="obj-list"></div>
+    </div>
+  </aside>
+
+  <section class="stage">
+    <div id="viewport">
+      <img id="preview-img" alt="Tabletop preview">
+    </div>
+
+    <div class="tip">Drag object to move · Drag space to orbit · Scroll to zoom · Q/E rotate</div>
+
+    <div class="cam-bar">
+      <button data-cam="orbit" class="active">3D</button>
+      <button data-cam="top">Top</button>
+      <button data-cam="front">Front</button>
+      <button data-cam="wrist">Wrist</button>
+    </div>
+
+    <div id="sel-bar" class="sel-bar">
+      <span class="sel-name"><span id="sel-dot" class="swatch"></span><span id="sel-label"></span></span>
+      <span class="sep"></span>
+      <button id="act-rot-l" title="Rotate left (Q)">⟲</button>
+      <button id="act-rot-r" title="Rotate right (E)">⟳</button>
+      <button id="act-sm" title="Smaller">−</button>
+      <button id="act-lg" title="Larger">+</button>
+      <span class="sep"></span>
+      <button id="act-move"></button>
+      <button id="act-jit"></button>
+      <button id="act-dup">Copy</button>
+      <button id="act-del" class="danger">Remove</button>
+    </div>
+  </section>
+</main>
+
+<script src="/static/editor/app.js" defer></script>
+</body>
+</html>

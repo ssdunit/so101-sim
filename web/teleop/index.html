@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SO-101 Teleop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    const saved = localStorage.getItem("so101_theme");
+    const theme = saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.dataset.theme = theme;
+  })();
+</script>
+<link rel="stylesheet" href="/static/teleop/styles.css">
+</head>
+<body>
+
+<div id="nav-shell" class="nav-shell">
+  <header class="navbar">
+    <span class="brand"><span id="conn-dot" class="dot"></span>SO-101</span>
+    <div class="telemetry mono">
+      <span id="rec-badge" class="pill rec" style="display:none">REC 0</span>
+      <span id="box-badge" class="pill ok" style="display:none">In box</span>
+    </div>
+    <span class="spacer"></span>
+    <div class="nav-group">
+      <button id="btn-quality" class="nav-btn ghost mono" title="Switch stream resolution (HD / Fast)">HD</button>
+      <button id="btn-cams" class="nav-btn ghost" title="Hide or show front &amp; wrist cameras">Hide Cams</button>
+      <button id="btn-theme" class="nav-btn icon-btn ghost" title="Toggle dark / light mode" aria-label="Toggle theme"></button>
+      <a id="link-export" class="nav-link ghost hide-sm" href="/api/export">XML</a>
+      <a id="link-editor" class="nav-link" href="/editor">+ Scene</a>
+    </div>
+  </header>
+</div>
+
+<div id="layout" class="wrap">
+  <div id="left-col" class="col">
+    <div class="card">
+      <div id="leader-wrap">
+        <canvas id="leader-canvas" width="960" height="720"></canvas>
+        <span id="link-tag" class="vp-tag mono"></span>
+        <div class="vp-tools">
+          <button id="btn-focus" title="Focus object">Focus</button>
+          <button id="btn-zout" title="Zoom out">−</button>
+          <button id="btn-zin" title="Zoom in">+</button>
+          <button id="btn-reset-cam" title="Reset view">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Control panel moves into #right-col automatically when Front/Wrist cams are hidden -->
+    <div id="controls-card" class="card">
+      <div class="paddles">
+        <button id="btn-close" class="hold">Close Gripper</button>
+        <button id="btn-open" class="hold">Open Gripper</button>
+      </div>
+
+      <div class="actions">
+        <button id="btn-rec" class="ink">Record</button>
+        <button id="btn-ready">Ready</button>
+        <button id="btn-new">New Scene</button>
+        <button id="btn-discard">Discard</button>
+      </div>
+
+      <div class="task-row">
+        <label for="task-input">Language Instruction</label>
+        <input id="task-input" type="text" value="Pick up the red cube and place it in the green box" placeholder="Pick up the red cube and place it in the green box">
+      </div>
+
+      <details id="joints-drawer">
+        <summary>Joints &amp; Options</summary>
+        <div id="sliders" class="sliders"></div>
+        <div class="sub-tools">
+          <button id="btn-reset-env">Reset Default Env</button>
+          <button id="btn-save-ready">Set Ready Pose Here</button>
+          <button id="btn-dbg">Collision Pads: Off</button>
+          <a class="nav-link" style="height:36px;" href="/api/export">Export XML</a>
+        </div>
+      </details>
+      <div id="saved-msg" class="saved-note mono"></div>
+    </div>
+  </div>
+
+  <div id="right-col" class="col">
+    <div id="cams-card" class="card">
+      <div class="cams">
+        <div class="cam-box">
+          <span class="cam-label mono">Front</span>
+          <canvas id="cam-front" width="480" height="360"></canvas>
+        </div>
+        <div class="cam-box">
+          <span class="cam-label mono">Wrist</span>
+          <canvas id="cam-wrist" width="480" height="360"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/teleop/app.js" defer></script>
+</body>
+</html>

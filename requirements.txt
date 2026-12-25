@@ -1,0 +1,8 @@
+mujoco>=3.2.0
+numpy>=1.26.0
+pillow>=10.0.0
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+huggingface_hub>=0.25.0
+lerobot[dataset]==0.7.1

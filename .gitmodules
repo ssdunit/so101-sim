@@ -1,0 +1,3 @@
+[submodule "assets/objects"]
+	path = assets/objects
+	url = https://github.com/ssdunit/so101-objects.git
