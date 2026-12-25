@@ -193,7 +193,7 @@ def make_router(on_apply=None, busy=None, on_task=None) -> APIRouter:
 
     @router.get("/editor")
     async def editor_page():
-        return FileResponse(objects.ROOT / "web" / "editor" / "index.html")
+        return FileResponse(objects.WEB_DIR / "editor" / "index.html")
 
     @router.get("/api/editor/state")
     async def editor_state():
@@ -289,14 +289,14 @@ def _lan_ip():
         return "127.0.0.1"
 
 
-if __name__ == "__main__":
+def main():
     p = argparse.ArgumentParser(description="Standalone SO-101 Scene Editor")
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=8001)
     args = p.parse_args()
 
     standalone = FastAPI()
-    standalone.mount("/static/editor", StaticFiles(directory=str(objects.ROOT / "web" / "editor")), name="editor_static")
+    standalone.mount("/static/editor", StaticFiles(directory=str(objects.WEB_DIR / "editor")), name="editor_static")
     standalone.include_router(make_router())
 
     @standalone.get("/")
@@ -306,3 +306,7 @@ if __name__ == "__main__":
     print(f"\n  Scene Editor Local:  http://127.0.0.1:{args.port}/editor")
     print(f"  Scene Editor Tablet: http://{_lan_ip()}:{args.port}/editor\n")
     uvicorn.run(standalone, host=args.host, port=args.port, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()

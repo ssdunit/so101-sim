@@ -23,19 +23,50 @@ HOME_POSE = np.array([0.0, -90.0, 90.0, 70.0, 0.0, 25.0], dtype=float)
 _MODEL_CONFIGS: OrderedDict[int, list[dict]] = OrderedDict()
 
 
+SO101_ARCHIVE_URL = "https://github.com/TheRobotStudio/SO-ARM100/archive/refs/heads/main.zip"
+
+
+def _download_so101(dest_root: Path) -> Path:
+    """Download only Simulation/SO101/ from TheRobotStudio/SO-ARM100 into cache."""
+    import io
+    import urllib.request
+    import zipfile
+
+    print(f"SO-ARM100 meshes not found locally — downloading to {dest_root} ...")
+    dest_root.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(SO101_ARCHIVE_URL, timeout=60) as resp:
+        data = resp.read()
+
+    prefix = "SO-ARM100-main/Simulation/SO101/"
+    extracted = 0
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        for info in zf.infolist():
+            if not info.filename.startswith(prefix) or info.is_dir():
+                continue
+            rel = info.filename[len(prefix):]
+            out_path = dest_root / "Simulation" / "SO101" / rel
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_bytes(zf.read(info))
+            extracted += 1
+
+    xml_path = dest_root / "Simulation" / "SO101" / "so101_new_calib.xml"
+    if not xml_path.is_file():
+        raise FileNotFoundError(f"Downloaded SO-ARM100 ({extracted} files) but missing {xml_path}")
+    print(f"Downloaded SO-ARM100 ({extracted} files) -> {xml_path}")
+    return xml_path
+
+
 def find_so101_xml() -> Path:
-    here = Path(__file__).resolve().parent.parent
     candidates = [
-        here / "SO-ARM100" / "Simulation" / "SO101" / "so101_new_calib.xml",
-        here / "SO101" / "so101_new_calib.xml",
+        Path.cwd() / "SO-ARM100" / "Simulation" / "SO101" / "so101_new_calib.xml",
+        objects.ROOT / "SO-ARM100" / "Simulation" / "SO101" / "so101_new_calib.xml",
+        objects.ROOT / "SO101" / "so101_new_calib.xml",
+        objects.CACHE_DIR / "SO-ARM100" / "Simulation" / "SO101" / "so101_new_calib.xml",
     ]
     for c in candidates:
         if c.is_file():
             return c
-    raise FileNotFoundError(
-        "Could not find SO-ARM100/Simulation/SO101/so101_new_calib.xml. "
-        "Clone https://github.com/TheRobotStudio/SO-ARM100.git next to these scripts."
-    )
+    return _download_so101(objects.CACHE_DIR / "SO-ARM100")
 
 
 def _quat_to_mat(q) -> np.ndarray:

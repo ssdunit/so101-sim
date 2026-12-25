@@ -633,8 +633,8 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
-app.mount("/static/teleop", StaticFiles(directory=str(objects.ROOT / "web" / "teleop")), name="teleop_static")
-app.mount("/static/editor", StaticFiles(directory=str(objects.ROOT / "web" / "editor")), name="editor_static")
+app.mount("/static/teleop", StaticFiles(directory=str(objects.WEB_DIR / "teleop")), name="teleop_static")
+app.mount("/static/editor", StaticFiles(directory=str(objects.WEB_DIR / "editor")), name="editor_static")
 app.include_router(make_router(
     on_apply=lambda config: cmd_queue.put({"type": "apply_scene", "config": config}),
     busy=lambda: sim is not None and sim.frames is not None,
@@ -643,7 +643,7 @@ app.include_router(make_router(
 
 @app.get("/")
 async def index():
-    return FileResponse(objects.ROOT / "web" / "teleop" / "index.html")
+    return FileResponse(objects.WEB_DIR / "teleop" / "index.html")
 
 
 @app.websocket("/ws")
@@ -796,7 +796,8 @@ def run_headless(sim_server: SimServer, server: BackgroundServer):
         sim_server.close_renderer()
 
 
-if __name__ == "__main__":
+def main():
+    global sim
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="raw_episodes")
     p.add_argument("--host", default="0.0.0.0")
@@ -839,3 +840,7 @@ if __name__ == "__main__":
         win.root.mainloop()
 
     server_thread.join(timeout=2.0)
+
+
+if __name__ == "__main__":
+    main()

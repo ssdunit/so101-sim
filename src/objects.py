@@ -20,8 +20,19 @@ _SRC_DIR = str(Path(__file__).resolve().parent)
 if _SRC_DIR not in sys.path:
     sys.path.insert(0, _SRC_DIR)
 
-ROOT = Path(__file__).resolve().parent.parent
-LIBRARY_DIR = ROOT / "assets" / "objects"
+PKG_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = PKG_DIR.parent
+ROOT = _REPO_ROOT if (_REPO_ROOT / "pyproject.toml").is_file() else Path.cwd()
+WEB_DIR = PKG_DIR / "web" if (PKG_DIR / "web").is_dir() else ROOT / "web"
+CACHE_DIR = Path.home() / ".cache" / "so101-sim"
+
+# Check local repo/cwd first, then cache for optional object library
+_LIB_CANDIDATES = [
+    Path.cwd() / "assets" / "objects",
+    ROOT / "assets" / "objects",
+    CACHE_DIR / "objects",
+]
+LIBRARY_DIR = next((p for p in _LIB_CANDIDATES if (p / "catalog.json").is_file()), _LIB_CANDIDATES[0])
 CATALOG_PATH = LIBRARY_DIR / "catalog.json"
 CUSTOM_ASSETS_DIR = ROOT / "custom_assets"
 CONFIG_PATH = ROOT / "scene_config.json"
@@ -83,15 +94,24 @@ GEOM_MAP = {
 }
 
 
+def _find_catalog() -> Path | None:
+    for base in (Path.cwd() / "assets" / "objects", ROOT / "assets" / "objects", CACHE_DIR / "objects"):
+        cat = base / "catalog.json"
+        if cat.is_file():
+            return cat
+    return None
+
+
 def library_installed() -> bool:
-    return CATALOG_PATH.is_file()
+    return _find_catalog() is not None
 
 
 def load_library() -> list[dict]:
-    if not library_installed():
+    cat = _find_catalog()
+    if cat is None:
         return []
     try:
-        data = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+        data = json.loads(cat.read_text(encoding="utf-8"))
         return data if isinstance(data, list) else []
     except Exception:
         return []
@@ -377,7 +397,7 @@ def export_scene_zip(config: list[dict] | None = None) -> bytes:
     return buf.getvalue()
 
 
-if __name__ == "__main__":
+def main():
     p = argparse.ArgumentParser()
     p.add_argument("--config", default=str(CONFIG_PATH))
     p.add_argument("--out", default="so101_scene.zip")
@@ -386,3 +406,7 @@ if __name__ == "__main__":
     raw = export_scene_zip(cfg)
     Path(args.out).write_bytes(raw)
     print(f"Exported {args.out} ({len(raw) // 1024} KB, {len(cfg)} objects)")
+
+
+if __name__ == "__main__":
+    main()

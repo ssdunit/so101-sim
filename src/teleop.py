@@ -188,10 +188,13 @@ class App:
         self.root.destroy()
 
 
-if __name__ == "__main__":
+def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="raw_episodes")
     p.add_argument("--port")
     p.add_argument("--id", default="my_leader")
     p.add_argument("--task", default=None, help="override language instruction (defaults to scene_task.txt)")
     App(p.parse_args()).root.mainloop()
+
+if __name__ == "__main__":
+    main()
