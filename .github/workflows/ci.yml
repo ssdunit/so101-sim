@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Syntax-check all Python files in src/
+        run: uv run --no-project python -m compileall -q src/
+
+      - name: Build wheel & sdist from pyproject.toml
+        run: uv build
+
+      - name: Verify pyproject.toml package layout & bundled web assets
+        run: |
+          uv run --no-project python - << 'EOF'
+          import glob, zipfile
+          wheels = glob.glob("dist/*.whl")
+          assert len(wheels) == 1, f"Expected 1 wheel, found {wheels}"
+          with zipfile.ZipFile(wheels[0]) as zf:
+              names = set(zf.namelist())
+          required = [
+              "so101_sim/__init__.py",
+              "so101_sim/scene.py",
+              "so101_sim/objects.py",
+              "so101_sim/drag.py",
+              "so101_sim/editor.py",
+              "so101_sim/teleop.py",
+              "so101_sim/web_teleop.py",
+              "so101_sim/convert.py",
+              "so101_sim/web/teleop/index.html",
+              "so101_sim/web/teleop/styles.css",
+              "so101_sim/web/teleop/app.js",
+              "so101_sim/web/editor/index.html",
+              "so101_sim/web/editor/styles.css",
+              "so101_sim/web/editor/app.js",
+          ]
+          missing = [r for r in required if r not in names]
+          assert not missing, f"Missing files in built wheel: {missing}"
+          print(f"OK: All {len(required)} required package & web files are bundled in {wheels[0]}")
+          EOF
+
+      - name: Install built wheel & verify dependencies
+        run: |
+          uv venv
+          uv pip install dist/*.whl
+          uv pip check
+
+      - name: Verify CLI entry points & imports
+        run: |
+          .venv/bin/python -c "import so101_sim, so101_sim.scene, so101_sim.objects, so101_sim.editor, so101_sim.web_teleop, so101_sim.convert"
+          .venv/bin/so101-web --help
+          .venv/bin/so101-teleop --help
+          .venv/bin/so101-editor --help
+          .venv/bin/so101-convert --help
+          .venv/bin/so101-export --help
