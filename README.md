@@ -64,6 +64,20 @@ so101-sim/
 ```
 
 ---
+## Quick Install (`pip`)
+
+Install directly from GitHub without cloning (`SO-ARM100` meshes auto-download on first run):
+
+```bash
+pip install "so101-sim @ git+[https://github.com/ssdunit/so101-sim.git](https://github.com/ssdunit/so101-sim.git)"
+so101-web
+```
+
+Update to the latest version anytime:
+
+```bash
+pip install --upgrade --force-reinstall --no-deps "so101-sim @ git+[https://github.com/ssdunit/so101-sim.git](https://github.com/ssdunit/so101-sim.git)"
+```
 
 ## Installation
 
