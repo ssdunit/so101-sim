@@ -109,6 +109,78 @@ pip install --upgrade --force-reinstall --no-deps "so101-sim @ git+https://githu
 
 ---
 
+## CLI Usage Guide
+
+All tools install as standalone commands. By default, downloaded meshes, recorded episodes (`raw_episodes/`), and converted datasets (`lerobot_dataset/`) are stored inside `~/.cache/so101-sim`.
+
+### 1. Set a Custom Cache Directory (Optional)
+
+If you want episodes, datasets, and downloaded meshes stored on another drive or folder:
+```bash
+# Save permanently across runs
+so101-web --set-cache-dir /path/to/so101_cache
+
+# Override for a single run only
+so101-web --cache-dir /path/to/temp_cache
+```
+
+### 2. Record Episodes
+
+```bash
+# Web / tablet teleop (recommended)
+so101-web
+
+# Headless mode (no local MuJoCo window on the host PC)
+so101-web --no-window
+
+# Save episodes to a custom folder instead of the cache
+so101-web --out ./my_episodes
+
+# Desktop Tkinter teleop (keyboard/mouse IK or real Feetech leader arm)
+so101-teleop
+```
+
+*On launch, the terminal prints the active Episodes: folder where .npz recordings are saved.*
+
+### 3. Convert to LeRobot Dataset & Upload
+Log in to Hugging Face once:
+
+```bash
+hf auth login
+```
+
+Then convert your saved episodes and push to the Hub:
+
+```bash
+so101-convert --repo-id <your-username>/<dataset-name>
+```
+
+Useful flags:
+
+`--raw <path>` read `.npz` episodes from a custom folder
+
+`--out <path>` write the LeRobot dataset to a custom folder
+
+`--no-push` convert locally without uploading to Hugging Face
+
+`--overwrite` rebuild the dataset from scratch
+
+`--private` create a private Hugging Face dataset repo
+
+`--include-failures` keep episodes where the object did not land inside a box
+
+`--task "..."` override saved per-episode language instructions
+
+### 4. Scene Editor & ACT Rollout Export
+
+```bash
+# Open the standalone 3D scene editor
+so101-editor
+
+# Export a self-contained so101_scene.zip for ACT policy evaluation videos
+so101-export
+```
+
 ## Recording Episodes
 
 ### Option A: Web / Tablet Teleop (Recommended)
