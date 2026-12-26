@@ -319,8 +319,36 @@ def reset(model: mujoco.MjModel, data: mujoco.MjData, rng: np.random.Generator) 
     return home
 
 
+def _z_extent(model, data, body_id: int) -> tuple[float, float]:
+    """World-frame (lowest, highest) z of a body's collision geoms."""
+    lo, hi = np.inf, -np.inf
+    for g in range(model.ngeom):
+        if model.geom_bodyid[g] != body_id or not model.geom_contype[g]:
+            continue
+        R = data.geom_xmat[g].reshape(3, 3)
+        center, half = model.geom_aabb[g, :3], model.geom_aabb[g, 3:]
+        z = float(data.geom_xpos[g][2] + R[2] @ center)
+        dz = float(np.abs(R[2]) @ half)
+        lo, hi = min(lo, z - dz), max(hi, z + dz)
+    return lo, hi
+
+
+def _touching_bodies(model, data, body_id: int) -> set[str]:
+    names = set()
+    for c in data.contact[: data.ncon]:
+        b1, b2 = int(model.geom_bodyid[c.geom1]), int(model.geom_bodyid[c.geom2])
+        if body_id in (b1, b2) and c.dist <= 0.001:
+            names.add(model.body(b2 if b1 == body_id else b1).name)
+    return names
+
+
 def cube_in_box(model: mujoco.MjModel, data: mujoco.MjData) -> bool:
-    """True when any movable target object rests inside any box/crate/tray container."""
+    """True when a released movable object rests inside any box/crate/tray container.
+
+    The object must be over the box footprint, touching the box, reaching below
+    its rim, and no longer touching the gripper. Reads data.contact, so call it
+    after mj_step or mj_forward.
+    """
     cfg = _MODEL_CONFIGS.get(id(model), [])
     boxes = [
         o for o in cfg
@@ -331,32 +359,34 @@ def cube_in_box(model: mujoco.MjModel, data: mujoco.MjData) -> bool:
     if not boxes:
         return False
 
-    movables = [o["id"] for o in cfg if o.get("movable")]
+    box_ids = {o["id"] for o in boxes}
+    movables = [o["id"] for o in cfg if o.get("movable") and o["id"] not in box_ids]
     if not movables:
         target = primary_object_name(model)
-        if target:
+        if target and target not in box_ids:
             movables = [target]
-    if not movables:
-        return False
 
     for target in movables:
         try:
-            tp = data.body(target).xpos
+            tid = data.body(target).id
         except KeyError:
             continue
+        touching = _touching_bodies(model, data, tid)
+        if touching & {"gripper", "moving_jaw_so101_v1"}:
+            continue
+        bottom, _ = _z_extent(model, data, tid)
         for box_obj in boxes:
-            try:
-                bp = data.body(box_obj["id"]).xpos
-            except KeyError:
+            name = box_obj["id"]
+            if name not in touching:
                 continue
+            box = data.body(name)
+            # centre of mass in the box's own frame, so rotated boxes work
+            local = box.xmat.reshape(3, 3).T @ (data.body(target).xipos - box.xpos)
             fp = box_obj.get("footprint", [0.11, 0.11])
             sc = float(box_obj.get("scale", 1.0))
             hx = max(0.02, fp[0] * sc * 0.46)
             hy = max(0.02, fp[1] * sc * 0.46)
-            if (
-                abs(float(tp[0] - bp[0])) < hx
-                and abs(float(tp[1] - bp[1])) < hy
-                and 0.002 < float(tp[2]) < 0.085
-            ):
+            _, rim = _z_extent(model, data, box.id)
+            if abs(float(local[0])) < hx and abs(float(local[1])) < hy and bottom < rim - 0.004:
                 return True
     return False
