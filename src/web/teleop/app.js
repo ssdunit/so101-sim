@@ -172,8 +172,9 @@ function applyFrameMeta(m) {
 
   const rb = $("rec-badge");
   rb.style.display = m.recording ? "inline-block" : "none";
-  if (m.recording) rb.textContent = `REC ${m.frames}`;
-  $("btn-rec").textContent = m.recording ? "Save" : "Record";
+  if (m.recording) rb.textContent = m.review ? `STOPPED ${m.frames}` : `REC ${m.frames}`;
+  $("btn-rec").textContent = m.review ? "Save OK" : !m.recording ? "Record" : m.labeling ? "Stop" : "Save";
+  $("btn-miss").style.display = m.labeling && m.recording ? "" : "none";
   $("btn-rec").className = m.recording ? "rec" : "ink";
 
   $("box-badge").style.display = m.in_box ? "inline-block" : "none";
@@ -409,6 +410,7 @@ $("btn-zin").onclick = () => send({ type: "zoom", factor: 0.85 });
 $("btn-zout").onclick = () => send({ type: "zoom", factor: 1.18 });
 $("btn-reset-cam").onclick = () => send({ type: "reset_cam" });
 $("btn-rec").onclick = () => send({ type: "record" });
+$("btn-miss").onclick = () => send({ type: "record_miss" });
 $("btn-discard").onclick = () => send({ type: "discard" });
 $("btn-new").onclick = () => send({ type: "new_scene" });
 $("btn-dbg").onclick = () => send({ type: "toggle_debug" });
@@ -447,7 +449,8 @@ window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (KEY_MAP[k]) send({ type: "hold_joint", joint: KEY_MAP[k][0], dir: KEY_MAP[k][1] });
   else if (k === "h") send({ type: "slide_ready" });
-  else if (k === "r") send({ type: "record" });
+  else if (k === "r" && !e.repeat) send({ type: "record" });
+  else if (k === "f") send({ type: "record_miss" });
   else if (k === "x") send({ type: "discard" });
   else if (k === " ") { e.preventDefault(); send({ type: "new_scene" }); }
   else if (k === "g") send({ type: "toggle_debug" });

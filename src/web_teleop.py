@@ -108,6 +108,8 @@ class SimServer:
         self.slide = None
         self.held_joints = {}
         self.frames = None
+        self.review = False
+        self.labeling = False
         self.tick_count = 0
         self.last_saved = ""
 
@@ -381,7 +383,7 @@ class SimServer:
             self.slide = None
             self.target[idx] = float(np.clip(self.target[idx] + delta, self.lo[idx], self.hi[idx]))
 
-    def toggle_record(self):
+    def toggle_record(self, success: bool = True):
         if self.frames is None:
             self.frames = []
             self.last_saved = ""
@@ -393,10 +395,9 @@ class SimServer:
                 n += 1
                 path = self.out / f"episode_{n:04d}.npz"
             qpos, state, action = (np.array(x) for x in zip(*self.frames))
-            ok = scene.cube_in_box(self.model, self.data)
-            np.savez_compressed(path, qpos=qpos, state=state, action=action, success=ok,
+            np.savez_compressed(path, qpos=qpos, state=state, action=action, success=success,
                                 scene=json.dumps(self.config), task=self.task)
-            self.last_saved = f"Saved {path.name} ({len(qpos)}f, {'OK' if ok else 'miss'})"
+            self.last_saved = f"Saved {path.name} ({len(qpos)}f, {'OK' if success else 'miss'})"
             print(self.last_saved)
         self.frames = None
         self.new_scene()
@@ -435,7 +436,16 @@ class SimServer:
             self.last_saved = "Ready pose saved"
             print(f"READY_POSE = np.array({vals}, dtype=float)")
         elif t == "record":
-            self.toggle_record()
+            # start -> stop (frames frozen) -> save as OK
+            if self.frames is None:
+                self.review = False
+                self.toggle_record()
+            elif self.labeling and not self.review:
+                self.review = True
+            else:
+                self.toggle_record()
+        elif t == "record_miss" and self.frames is not None:
+            self.toggle_record(success=False)
         elif t == "discard":
             self.frames = None
             self.last_saved = "Discarded"
@@ -499,7 +509,7 @@ class SimServer:
         self.target = np.clip(self.target, self.lo, self.hi)
 
         action = self.target.astype(np.float32)
-        if self.frames is not None:
+        if self.frames is not None and not self.review:
             self.frames.append((
                 self.data.qpos.copy(),
                 scene.from_qpos(self.model, self.data.qpos),
@@ -530,6 +540,8 @@ class SimServer:
         f_hit, m_hit, cz = self.cube_jaw_contacts()
         status = {
             "recording": self.frames is not None,
+            "review": self.frames is not None and self.review,
+            "labeling": self.labeling,
             "frames": len(self.frames) if self.frames is not None else 0,
             "pads": [f_hit, m_hit],
             "cube_z": round(cz, 3),
@@ -696,7 +708,7 @@ class LocalFollowerWindow:
         self.status.grid(row=1, column=0, columnspan=len(scene.CAMERAS))
         tk.Label(
             self.root,
-            text=f"Leader Web UI: {tablet_url}   |   Keys: H ready pose   R record/save   X discard   Space new scene   G pads",
+            text=f"Leader Web UI: {tablet_url}   |   Keys: H ready pose   R record/save   F save miss   X discard   Space new scene   G pads",
             fg="#555555",
         ).grid(row=2, column=0, columnspan=len(scene.CAMERAS), pady=(0, 6))
 
@@ -713,6 +725,8 @@ class LocalFollowerWindow:
         self.last_key_ts[k] = now
         if k == "r":
             cmd_queue.put({"type": "record"})
+        elif k == "f":
+            cmd_queue.put({"type": "record_miss"})
         elif k == "x":
             cmd_queue.put({"type": "discard"})
         elif k == "space":
@@ -748,7 +762,9 @@ class LocalFollowerWindow:
                     )
                     view.configure(image=tk_img)
                     view.image = tk_img
-                rec = f"● REC {st['frames']} frames" if st["recording"] else "idle (R to record)"
+                rec = f"● REC {st['frames']} frames (R to {'stop' if self.sim.labeling else 'save'})" if st["recording"] else "idle (R to record)"
+                if st["review"]:
+                    rec = f"STOPPED {st['frames']} frames: R = OK, F = miss, X = discard"
                 jaws = f"jaws: {'L' if st['pads'][0] else '-'}/{'R' if st['pads'][1] else '-'}"
                 hold = "  GRIPPED" if st["gripped"] else ""
                 win = "   in box ✔" if st["in_box"] else ""
@@ -805,6 +821,7 @@ def main():
     p.add_argument("--no-window", action="store_true", help="run without local FOLLOWER window")
     p.add_argument("--cache-dir", default=None, help="override cache directory for this run (or set SO101_SIM_CACHE_DIR)")
     p.add_argument("--set-cache-dir", default=None, help="persist default cache directory and exit")
+    p.add_argument("--label", action="store_true", help="optional: after stopping, choose OK or miss for each episode")
     args = p.parse_args()
 
     if args.set_cache_dir:
@@ -821,6 +838,7 @@ def main():
     out_dir = args.out if args.out else str(objects.default_raw_dir())
     print(f"  Episodes: {out_dir}")
     sim = SimServer(out_dir)
+    sim.labeling = args.label
     sim.start_renderer()
 
     config = uvicorn.Config(

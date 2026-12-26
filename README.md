@@ -169,6 +169,8 @@ Useful flags:
 
 `--include-failures` keep episodes where the object did not land inside a box
 
+By default, **Record** then **Save** (`R`) keeps the episode tagged OK, `F` keeps it tagged as a miss (with `--label` there is also a **Save Miss** button), and **Discard** (`X`) throws it away. OK/miss labelling is optional: start `so101-web --label` or `so101-teleop --label`, and after **Stop** choose **Save OK** (`R`), **Save Miss** (`F`) or **Discard** (`X`). `so101-convert` skips misses unless you pass `--include-failures`. The "In box" tag is only an on-screen hint.
+
 `--task "..."` override saved per-episode language instructions
 
 ### 4. Scene Editor & ACT Rollout Export
@@ -206,7 +208,7 @@ python src/teleop.py
 # Physical SO-101 leader arm (calibrate first with `lerobot-calibrate`):
 python src/teleop.py --port /dev/ttyACM0 --id my_leader
 ```
-**Desktop Controls:** `A/D` pan · `W/S` lift · `I/K` elbow · `J/L` wrist flex · `U/O` wrist roll · `N/M` gripper · `R` record/save · `X` discard · `Space` reset scene · `H` ready pose · `G` toggle collision pads.
+**Desktop Controls:** `A/D` pan · `W/S` lift · `I/K` elbow · `J/L` wrist flex · `U/O` wrist roll · `N/M` gripper · `R` record/save OK · `F` save miss · `X` discard · `Space` reset scene · `H` ready pose · `G` toggle collision pads.
 
 ### Standalone Scene Editor & XML Export
 ```bash

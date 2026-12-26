@@ -41,6 +41,8 @@ class App:
         self.renderer = mujoco.Renderer(self.model, 480, 640)
         self.rng = np.random.default_rng()
         self.held, self.released, self.frames = set(), {}, None
+        self.review = False
+        self.labeling = args.label
         self.tick_count = 0
 
         self.real = None
@@ -64,7 +66,7 @@ class App:
             self.sliders.append(s)
         tk.Label(self.root, text="A/D pan  W/S lift  I/K elbow  J/L wrist  U/O roll  N/M close/open\n"
                  "Left-drag a link to move it, right-drag to orbit, scroll to roll\n"
-                 "R record/save   X discard   Space new scene").pack()
+                 "R record/save   F save miss   X discard   Space new scene").pack()
 
         self.win = tk.Toplevel(self.root)
         self.win.title("FOLLOWER")
@@ -91,9 +93,19 @@ class App:
         if not first:
             return
         if k == "r":
-            self.toggle_record()
+            # start -> stop (frames frozen) -> save as OK
+            if self.frames is None:
+                self.review = False
+                self.toggle_record()
+            elif self.labeling and not self.review:
+                self.review = True
+            else:
+                self.toggle_record()
+        elif k == "f" and self.frames is not None:
+            self.toggle_record(success=False)
         elif k == "x":
             self.frames = None
+            self.review = False
         elif k == "space" and self.frames is None:
             self.new_scene()
 
@@ -107,7 +119,7 @@ class App:
             s.set(v)
         self.target = home.copy()
 
-    def toggle_record(self):
+    def toggle_record(self, success: bool = True):
         if self.frames is None:
             self.frames = []
             return
@@ -119,9 +131,9 @@ class App:
                 path = self.out / f"episode_{n:04d}.npz"
             qpos, state, action = (np.array(x) for x in zip(*self.frames))
             np.savez_compressed(path, qpos=qpos, state=state, action=action,
-                                success=scene.cube_in_box(self.model, self.data),
+                                success=success,  # the user judges: R = OK, F = miss
                                 scene=json.dumps(self.config), task=self.task)
-            print(f"saved {path} ({len(qpos)} frames)")
+            print(f"saved {path} ({len(qpos)} frames, {'OK' if success else 'miss'})")
         self.frames = None
         self.new_scene()
         self.deadline = time.perf_counter()
@@ -158,7 +170,7 @@ class App:
 
     def tick(self):
         action = self.read_leader()
-        if self.frames is not None:
+        if self.frames is not None and not self.review:
             self.frames.append((self.data.qpos.copy(),
                                 scene.from_qpos(self.model, self.data.qpos), action))
         self.data.ctrl[:] = scene.to_ctrl(self.model, action)
@@ -175,7 +187,9 @@ class App:
             mujoco.mj_forward(self.model, self.ldata)
             self.show(self.leader_img, self.ldata, self.drag.cam, (640, 480))
             self.drag.remember_view(self.renderer)
-            rec = f"● REC {len(self.frames)} frames" if self.frames is not None else "idle (R to record)"
+            rec = f"● REC {len(self.frames)} frames (R to {'stop' if self.labeling else 'save'})" if self.frames is not None else "idle (R to record)"
+            if self.frames is not None and self.review:
+                rec = f"STOPPED {len(self.frames)} frames: R = OK, F = miss, X = discard"
             win = "   cube in box ✔" if scene.cube_in_box(self.model, self.data) else ""
             self.status.configure(text=rec + win)
 
@@ -194,6 +208,7 @@ def main():
     p.add_argument("--port")
     p.add_argument("--id", default="my_leader")
     p.add_argument("--task", default=None, help="override language instruction (defaults to scene_task.txt)")
+    p.add_argument("--label", action="store_true", help="optional: after stopping, choose OK or miss for each episode")
     args = p.parse_args()
     if args.out is None:
         args.out = str(objects.default_raw_dir())
