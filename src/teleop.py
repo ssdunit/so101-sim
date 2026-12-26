@@ -190,11 +190,15 @@ class App:
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--out", default="raw_episodes")
+    p.add_argument("--out", default=None, help="output folder for recorded .npz episodes (defaults to <cache>/raw_episodes)")
     p.add_argument("--port")
     p.add_argument("--id", default="my_leader")
     p.add_argument("--task", default=None, help="override language instruction (defaults to scene_task.txt)")
-    App(p.parse_args()).root.mainloop()
+    args = p.parse_args()
+    if args.out is None:
+        args.out = str(objects.default_raw_dir())
+    print(f"Episodes: {args.out}")
+    App(args).root.mainloop()
 
 if __name__ == "__main__":
     main()

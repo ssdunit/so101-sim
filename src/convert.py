@@ -26,7 +26,8 @@ import scene
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--raw", default="raw_episodes")
+    p.add_argument("--raw", default=str(objects.default_raw_dir()), help="folder with episode_*.npz")
+    p.add_argument("--out", default=str(objects.default_dataset_dir()), help="output LeRobot dataset folder")
     p.add_argument("--repo-id", required=True, help="HF dataset repo (user/name or just name)")
     p.add_argument("--root", default="lerobot_dataset", help="local dataset output folder")
     p.add_argument("--task", default=None, help="override per-episode language instruction")

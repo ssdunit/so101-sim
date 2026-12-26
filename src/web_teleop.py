@@ -799,13 +799,28 @@ def run_headless(sim_server: SimServer, server: BackgroundServer):
 def main():
     global sim
     p = argparse.ArgumentParser()
-    p.add_argument("--out", default="raw_episodes")
+    p.add_argument("--out", default=None, help="output folder for recorded .npz episodes (defaults to <cache>/raw_episodes)")
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--no-window", action="store_true", help="run without local FOLLOWER window")
+    p.add_argument("--cache-dir", default=None, help="override cache directory for this run (or set SO101_SIM_CACHE_DIR)")
+    p.add_argument("--set-cache-dir", default=None, help="persist default cache directory and exit")
     args = p.parse_args()
 
-    sim = SimServer(args.out)
+    if args.set_cache_dir:
+        saved = objects.set_cache_dir(args.set_cache_dir)
+        print(f"Cache directory set to: {saved}")
+        return
+    if args.cache_dir:
+        import os
+        target = Path(args.cache_dir).expanduser().resolve()
+        target.mkdir(parents=True, exist_ok=True)
+        os.environ[objects.ENV_CACHE_VAR] = str(target)
+        objects.CACHE_DIR = target
+
+    out_dir = args.out if args.out else str(objects.default_raw_dir())
+    print(f"  Episodes: {out_dir}")
+    sim = SimServer(out_dir)
     sim.start_renderer()
 
     config = uvicorn.Config(

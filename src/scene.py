@@ -61,12 +61,12 @@ def find_so101_xml() -> Path:
         Path.cwd() / "SO-ARM100" / "Simulation" / "SO101" / "so101_new_calib.xml",
         objects.ROOT / "SO-ARM100" / "Simulation" / "SO101" / "so101_new_calib.xml",
         objects.ROOT / "SO101" / "so101_new_calib.xml",
-        objects.CACHE_DIR / "SO-ARM100" / "Simulation" / "SO101" / "so101_new_calib.xml",
+        objects.get_cache_dir() / "SO-ARM100" / "Simulation" / "SO101" / "so101_new_calib.xml",
     ]
     for c in candidates:
         if c.is_file():
             return c
-    return _download_so101(objects.CACHE_DIR / "SO-ARM100")
+    return _download_so101(objects.get_cache_dir() / "SO-ARM100")
 
 
 def _quat_to_mat(q) -> np.ndarray:

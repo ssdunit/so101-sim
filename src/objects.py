@@ -8,6 +8,7 @@ import copy
 import io
 import json
 import math
+import os
 import zipfile
 from pathlib import Path
 
@@ -24,7 +25,39 @@ PKG_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = PKG_DIR.parent
 ROOT = _REPO_ROOT if (_REPO_ROOT / "pyproject.toml").is_file() else Path.cwd()
 WEB_DIR = PKG_DIR / "web" if (PKG_DIR / "web").is_dir() else ROOT / "web"
-CACHE_DIR = Path.home() / ".cache" / "so101-sim"
+ENV_CACHE_VAR = "SO101_SIM_CACHE_DIR"
+CACHE_FILE = Path.home() / ".config" / "so101-sim" / "cache_dir.txt"
+
+
+def get_cache_dir() -> Path:
+    env_dir = os.environ.get(ENV_CACHE_VAR, "").strip()
+    if env_dir:
+        return Path(env_dir).expanduser().resolve()
+    if CACHE_FILE.is_file():
+        saved = CACHE_FILE.read_text(encoding="utf-8").strip()
+        if saved:
+            return Path(saved).expanduser().resolve()
+    return (Path.home() / ".cache" / "so101-sim").resolve()
+
+
+def set_cache_dir(path: str | Path) -> Path:
+    target = Path(path).expanduser().resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    CACHE_FILE.write_text(str(target) + "\n", encoding="utf-8")
+    os.environ[ENV_CACHE_VAR] = str(target)
+    return target
+
+
+CACHE_DIR = get_cache_dir()
+
+def default_raw_dir() -> Path:
+    return get_cache_dir() / "raw_episodes"
+
+
+def default_dataset_dir() -> Path:
+    return get_cache_dir() / "lerobot_dataset"
+
 
 # Check local repo/cwd first, then cache for optional object library
 _LIB_CANDIDATES = [
